@@ -18,3 +18,5 @@ session 追踪：
   * 中断 / 错误 / 恢复路径
 
 * 恢复 session：以 CLI 为例，从 `cli_agent_setup_mixin.py::_preload_resumed_session()` 恢复。
+
+本次实现以一次完整的 turn 作为会话保存点，重启时加载最新的成功的保存点。turn 中间任何失败都会导致该 turn 被丢弃。

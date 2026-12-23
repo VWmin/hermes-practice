@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 
 MINE_DIR = Path(__file__).resolve().parents[1]
@@ -15,13 +17,20 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(MINE_DIR / "src" / ".env", override=True)
 
 from agent.agent import Agent  # noqa: E402
+from agent.session import Session  # noqa: E402
 
 
 def main() -> int:
+    with tempfile.TemporaryDirectory(prefix="week01-live-") as directory, \
+            patch.object(Session, "_DIR", Path(directory)):
+        return verify()
+
+
+def verify() -> int:
     try:
         agent = Agent(
             "You are a helpful assistant. When asked for arithmetic, "
-            "use the add tool before answering."
+            "use the add tool before answering.", resume=False
         )
     except Exception as exc:
         print(json.dumps({"scenario": "live_add", "stop_reason": "setup_error", "error_type": type(exc).__name__}))

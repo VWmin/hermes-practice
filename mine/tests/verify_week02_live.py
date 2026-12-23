@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from copy import deepcopy
 from pathlib import Path
+from unittest.mock import patch
 
 
 MINE_DIR = Path(__file__).resolve().parents[1]
@@ -17,17 +19,24 @@ load_dotenv(MINE_DIR / "src" / ".env", override=True)
 
 from agent.agent import Agent  # noqa: E402
 from agent.model_tools import get_tool  # noqa: E402
+from agent.session import Session  # noqa: E402
 
 
 FIXTURE_PATH = "week-02/live-fixture.md"
 
 
 def main() -> int:
+    with tempfile.TemporaryDirectory(prefix="week02-live-") as directory, \
+            patch.object(Session, "_DIR", Path(directory)):
+        return verify()
+
+
+def verify() -> int:
     try:
         agent = Agent(
             "You are a helpful assistant. This is a synthetic tool test. "
             "Call read_docs only for week-02/live-fixture.md. "
-            "Do not request any other path or guess the file contents."
+            "Do not request any other path or guess the file contents.", resume=False
         )
     except Exception as exc:
         print(json.dumps({"scenario": "live_read_docs", "stop_reason": "setup_error", "error_type": type(exc).__name__}))

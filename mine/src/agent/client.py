@@ -19,7 +19,6 @@ class DeepseekClient(Client):
         self.openai_client = OpenAI(api_key=self.api_key, base_url=self.base_url)
 
     def chat(self, messages: list[dict[str, str]], **kwargs) -> dict[str, Any]:
-        # For now, we'll just return a mock response
         response = self.openai_client.chat.completions.create(
             model="deepseek-flash",
             messages=messages,

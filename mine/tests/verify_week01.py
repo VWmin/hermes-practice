@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +16,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from agent.agent import Agent  # noqa: E402
+from agent.session import Session  # noqa: E402
 
 
 class ScriptedClient:
@@ -32,8 +34,12 @@ class ScriptedClient:
 
 def make_agent(responses: list[dict], max_iterations: int = 5) -> tuple[Agent, ScriptedClient]:
     client = ScriptedClient(responses)
-    with patch("agent.agent.DeepseekClient", return_value=client):
-        agent = Agent("You are a helpful assistant.")
+    state_dir = tempfile.TemporaryDirectory(prefix="week01-verification-")
+    with patch("agent.agent.DeepseekClient", return_value=client), \
+            patch.object(Session, "_DIR", Path(state_dir.name)):
+        agent = Agent("You are a helpful assistant.", resume=False)
+    agent.session._DIR = Path(state_dir.name)
+    agent._verification_state_dir = state_dir
     agent.MAX_ITERATIONS = max_iterations
     return agent, client
 

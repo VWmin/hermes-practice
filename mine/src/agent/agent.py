@@ -15,9 +15,13 @@ class Agent:
             system_message=system_message
         )
 
-    @property
-    def conversation_history(self):
-        return self.session.conversation_history
+    def __getattr__(self, name):
+        if name in self.__dict__:
+            return self.__dict__[name]
+        elif hasattr(self.session, name):
+            return getattr(self.session, name)
+        else:
+            raise AttributeError(f"'Agent' object has no attribute '{name}'")
 
     def append_message(self, role: str, content: str, extra=None):
         extra = extra or {}
@@ -32,7 +36,7 @@ class Agent:
 
     def run_conversation(self, user_message: str) -> str:
         self.append_message("user", user_message)
-        self.persist_session()
+        # self.persist_session()
         cur_iteration = 0
         while cur_iteration < self.MAX_ITERATIONS:
             response = self.api_call()
@@ -57,16 +61,15 @@ class Agent:
 
     def tool_calls(self, tool_calls: list[dict[str, Any]]):
         # ensure tool_call id
-        repeat_id = set()
+        used_ids = self.used_tool_call_ids
         for tool_call in tool_calls:
-            if "id" not in tool_call or not tool_call["id"] or tool_call["id"] in repeat_id:
+            if "id" not in tool_call or not tool_call["id"] or tool_call["id"] in used_ids:
                 while True:
-                    next_id = f"{self.session.tool_call_id_prefix}{self.session.tool_call_id_counter}"
-                    self.session.tool_call_id_counter += 1
-                    if next_id not in repeat_id:
+                    next_id = self.session.next_tool_call_id()
+                    if next_id not in used_ids:
                         tool_call["id"] = next_id
                         break
-            repeat_id.add(tool_call["id"])
+            self.session.add_to_used_tool_call_id(tool_call["id"])
 
         for tool_call in tool_calls:
             tool_call_id = tool_call["id"]
@@ -74,4 +77,4 @@ class Agent:
             tool_args: str = tool_call["function"]["arguments"]
             tool_message = run_tool(tool_name, tool_args)
             self.append_message("tool", tool_message, {"tool_call_id": tool_call_id})
-            self.persist_session()
+            # self.persist_session()

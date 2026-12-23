@@ -21,6 +21,7 @@ sys.path.insert(0, str(MINE_DIR / "src"))
 
 from agent.agent import Agent  # noqa: E402
 from agent.model_tools import get_tool  # noqa: E402
+from agent.session import Session  # noqa: E402
 
 
 class ScriptedClient:
@@ -38,8 +39,12 @@ class ScriptedClient:
 
 def make_agent(responses: list[dict]) -> tuple[Agent, ScriptedClient]:
     client = ScriptedClient(responses)
-    with patch("agent.agent.DeepseekClient", return_value=client):
-        agent = Agent("You are a helpful assistant.")
+    state_dir = tempfile.TemporaryDirectory(prefix="week02-verification-")
+    with patch("agent.agent.DeepseekClient", return_value=client), \
+            patch.object(Session, "_DIR", Path(state_dir.name)):
+        agent = Agent("You are a helpful assistant.", resume=False)
+    agent.session._DIR = Path(state_dir.name)
+    agent._verification_state_dir = state_dir
     return agent, client
 
 
